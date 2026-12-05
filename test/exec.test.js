@@ -1,10 +1,10 @@
-/* eslint-disable no-console */
 'use strict';
 
-const test = require('ava').default;
+const assert = require('node:assert/strict');
+const test = require('node:test');
 const {spawn} = require('node:child_process');
 const path = require('node:path');
-const {readFile, writeFile, mkdtemp, rm} = require('node:fs').promises;
+const {readFile, writeFile, mkdtemp, rm} = require('node:fs/promises');
 const os = require('node:os');
 const {Buffer} = require('node:buffer');
 
@@ -15,15 +15,7 @@ async function withTempDir(f) {
   try {
     await f(dir);
   } finally {
-    if (parseFloat(process.version.slice(1)) >= 12.10) {
-      // If you use a more-modern node, I won't leave files in /tmp.
-      // win-win.
-      await rm(dir, {recursive: true});
-    } else {
-      console.log(
-        `Clean up "${dir}" manually or upgrade node to 12.10 or higher.`
-      );
-    }
+    await rm(dir, {force: true, recursive: true});
   }
 }
 
@@ -77,11 +69,11 @@ function exec(bin, opts = {}) {
   });
 }
 
-test('help', async t => {
+test('help', async () => {
   const txt = await exec('data-colon', {
     args: ['-h'],
   });
-  t.is(txt, `\
+  assert.equal(txt, `\
 Usage: data-colon [options] [fileOrURI...]
 
 Options:
@@ -91,39 +83,37 @@ Options:
   -h, --help              display help for command\n`);
 });
 
-test('version', async t => {
+test('version', async () => {
   const txt = await exec('data-colon', {
     args: ['-V'],
   });
-  t.is(txt, `${pkg.version}\n`);
+  assert.equal(txt, `${pkg.version}\n`);
 });
 
-test('decode', async t => {
+test('decode', async () => {
   let txt = await exec('data-colon', {
     args: ['data:text/plain;base64,aGVsbG8gd29ybGQ='],
   });
-  t.is(txt, 'hello world');
+  assert.equal(txt, 'hello world');
   txt = await exec('data-colon', {
     stdin: 'data:text/plain;base64,aGVsbG8gd29ybGQ=',
   });
-  t.is(txt, 'hello world');
+  assert.equal(txt, 'hello world');
 
-  await t.throwsAsync(async () => {
-    await exec('data-colon', {
-      args: ['data:text/plain,hello\nworld'],
-    });
-  });
+  await assert.rejects(() => exec('data-colon', {
+    args: ['data:text/plain,hello\nworld'],
+  }));
 });
 
-test('encode', async t => {
+test('encode', async () => {
   const txt = await exec('data-colon', {
     args: ['-m', 'text/plain'],
     stdin: 'hello world',
   });
-  t.is(txt, 'data:text/plain;base64,aGVsbG8gd29ybGQ=\n');
+  assert.equal(txt, 'data:text/plain;base64,aGVsbG8gd29ybGQ=\n');
 });
 
-test('round trip', async t => {
+test('round trip', async () => {
   await withTempDir(async dir => {
     const foo = path.join(dir, 'foo.json');
     const bar = path.join(dir, 'bar.json');
@@ -134,7 +124,7 @@ test('round trip', async t => {
     let txt = await exec('data-colon', {
       args: [foo],
     });
-    t.is(
+    assert.equal(
       txt,
       'data:application/json;base64,' +
       'ewogICJmb28iOiAxLAogICJiYXIiOiBbCiAgICB0cnVlLAogICAgbnVsbAogIF0KfQ==\n'
@@ -142,20 +132,18 @@ test('round trip', async t => {
     txt = await exec('data-colon', {
       args: [foo, '-m', 'text/plain'],
     });
-    t.is(
+    assert.equal(
       txt,
       'data:text/plain;base64,' +
       'ewogICJmb28iOiAxLAogICJiYXIiOiBbCiAgICB0cnVlLAogICAgbnVsbAogIF0KfQ==\n'
     );
-    await t.throwsAsync(async () => {
-      await exec('data-colon', {
-        args: [`${foo}-DOES_NOT_EXIST`],
-      });
-    });
+    await assert.rejects(() => exec('data-colon', {
+      args: [`${foo}-DOES_NOT_EXIST`],
+    }));
     await exec('data-colon', {
       args: [foo, '-o', bar],
     });
-    t.is(
+    assert.equal(
       await readFile(bar, 'utf8'),
       'data:application/json;base64,' +
       'ewogICJmb28iOiAxLAogICJiYXIiOiBbCiAgICB0cnVlLAogICAgbnVsbAogIF0KfQ==\n'
@@ -163,12 +151,12 @@ test('round trip', async t => {
     await exec('data-colon', {
       args: [bar, '-o', foo],
     });
-    t.deepEqual(JSON.parse(await readFile(foo, 'utf8')), {
+    assert.deepEqual(JSON.parse(await readFile(foo, 'utf8')), {
       foo: 1,
       bar: [true, null],
     });
     await writeFile(foo, '{}');
-    t.is(await exec('data-colon', {
+    assert.equal(await exec('data-colon', {
       args: [foo],
     }), 'data:application/json;base64,e30=\n');
   });

@@ -9,7 +9,7 @@
     "bin/*"
   ],
   "scripts": {
-    "test": "c8 ava",
+    "test": "c8 node --test test/*.test.js",
     "lint": "eslint .",
     "build": "npm run lint && npm run test"
   },
@@ -30,20 +30,20 @@
   },
   "homepage": "https://github.com/hildjj/data-colon",
   "dependencies": {
-    "commander": "^15.0.0",
-    "mime": "^4.1.1",
+    "commander": "^15.1.0",
+    "mime": "^4.1.2",
     "strong-data-uri": "^1.0.6"
   },
   "devDependencies": {
-    "@cto.af/eslint-config": "^7.0.4",
-    "@eslint/markdown": "^8.0.3",
-    "ava": "^8.1.2",
-    "eslint": "^10.13.0",
+    "@cto.af/eslint-config": "^7.0.6",
+    "@cto.af/ncurc": "^0.0.3",
+    "@eslint/markdown": "^9.0.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-ava": "^18.0.0",
-    "eslint-plugin-jsdoc": "^65.4.2",
+    "eslint-plugin-jsdoc": "^65.6.0",
     "superc8": "^12.7.0"
   },
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": ">=22"
   }
